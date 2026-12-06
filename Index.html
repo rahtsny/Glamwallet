@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personal Finance Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;700&family=Bangers&family=Oswald:wght@500;700&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#FFF0F5}
+.root{--p:#E0218A;--p2:#FADADD;--bg:#FFF0F5;--card:#fff;--ink:#3b1030;--mut:#9a6b88;--r:1.5rem;--bd:#f5c6dc;--gold:#D4AF37;--hf:'Quicksand',system-ui,sans-serif;--fb:'Quicksand',system-ui,sans-serif;--bf:'Pacifico','Quicksand',cursive;
+ min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--fb)}
+.root[data-t=spidey]{--p:#E23636;--p2:#1b2f52;--bg:#0A192F;--card:#112240;--ink:#e6f1ff;--mut:#8fa6c8;--r:.75rem;--bd:#233a63;--gold:#E23636;--hf:'Oswald',Impact,sans-serif;--fb:'Barlow',system-ui,sans-serif;--bf:'Bangers','Oswald',Impact,cursive;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg stroke='%23fff' stroke-opacity='.06' fill='none'%3E%3Cpath d='M0 0L140 140M140 0L0 140M70 0V140M0 70H140'/%3E%3Ccircle cx='70' cy='70' r='22'/%3E%3Ccircle cx='70' cy='70' r='46'/%3E%3C/g%3E%3C/svg%3E")}
+.hf{font-family:var(--hf);font-weight:700}.bf{font-family:var(--bf);letter-spacing:.03em}
+.splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;color:#fff;background:linear-gradient(160deg,#E0218A,#ff7ab8 60%,#D4AF37)}
+.splash.sp{background:radial-gradient(circle at 50% 30%,#1b2f52,#0A192F 70%)}
+.splash.out{animation:sOut .7s forwards}
+@keyframes sOut{to{opacity:0;transform:scale(1.15);visibility:hidden}}
+@keyframes pop{0%{transform:scale(.2) rotate(-20deg);opacity:0}60%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes fall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes drop{to{height:24vh}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pulse{50%{opacity:.4}}
+.spark{position:absolute;top:0;animation:fall linear infinite;opacity:.85}
+.thread{position:absolute;top:0;left:50%;width:2px;height:0;background:#fff;animation:drop 1.2s ease-out forwards}
+.wl{stroke:#fff;stroke-opacity:.3;stroke-width:.3;fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s ease-out forwards}
+@media (prefers-reduced-motion:reduce){.splash,.splash *{animation:none!important}.wl{stroke-dashoffset:0}.thread{height:24vh}}
+.hd{background:linear-gradient(120deg,var(--p),var(--gold));color:#fff;border-radius:0 0 var(--r) var(--r)}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--bd);padding:1rem}
+.btn{background:var(--p);color:#fff;border:1px solid var(--p);border-radius:var(--r);padding:.45rem .9rem;font-weight:600;cursor:pointer;font-family:inherit}
+.btn2{background:transparent;color:var(--p)}
+.btn:focus-visible,.inp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.inp{width:100%;padding:.5rem .7rem;border-radius:calc(var(--r)*.6);border:1px solid var(--bd);background:var(--card);color:var(--ink);font-family:inherit;margin-top:2px}
+.bar{height:.6rem;background:var(--p2);border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--p)}
+.tab{white-space:nowrap;padding:.5rem .9rem;border-radius:var(--r);cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--ink);font-family:inherit}
+.tab.on{background:var(--p);color:#fff;border-color:var(--p)}
+.mut{color:var(--mut)}
+.atm{border-radius:calc(var(--r)*.8);color:#fff;padding:1rem;min-height:150px;display:flex;flex-direction:column;justify-content:space-between}
+@media print{.noprint{display:none!important}.root{background:#fff!important;color:#000!important}.card{border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect}=React;
+const html=htm.bind(React.createElement);
+const K='pft_v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(Math.round(n)).toLocaleString('id-ID');
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());
+const mo=off=>{const t=new Date();return ds(new Date(t.getFullYear(),t.getMonth()+off,1)).slice(0,7)};
+const CI=['Gaji','Freelance','Bonus','Lainnya'],CO=['Makanan','Transportasi','Belanja','Skincare/Hobi','Tagihan','Lainnya'];
+const BK={BCA:['#0060AF','#003B73'],Mandiri:['#003D79','#C99700'],BNI:['#F37021','#B8470A'],BRI:['#00529C','#00305C'],SeaBank:['#FF6B2C','#D63E00'],Jago:['#E8A200','#B87800']};
+const T=(o,d,type,amt,cat,src,note)=>({id:uid(),date:mo(o)+'-'+String(d).padStart(2,'0'),type,amt,cat,src:'a:'+src,note});
+const seed=()=>({theme:'barbie',sound:true,appIcon:'barbie',cats:{in:[...CI],out:[...CO]},
+ acc:[{id:'a1',bank:'BCA',no:'4521',name:'Tabungan Utama',bal:12450000},{id:'a2',bank:'Jago',no:'8830',name:'Jago Harian',bal:3200000},{id:'a3',bank:'SeaBank',no:'1177',name:'SeaBank',bal:1500000}],
+ poc:[{id:'p1',name:'Dana Darurat',icon:'🛟',target:20000000,bal:5000000},{id:'p2',name:'Tabungan Liburan',icon:'✈️',target:8000000,bal:1800000},{id:'p3',name:'Belanja Bulanan',icon:'🛒',target:2000000,bal:900000}],
+ tx:[T(0,1,'in',8500000,'Gaji','a1','Gaji bulan ini'),T(0,2,'out',1500000,'Tagihan','a1','Bayar kos'),T(0,3,'out',65000,'Makanan','a2','Makan siang'),T(0,4,'out',185000,'Skincare/Hobi','a2','Skincare'),T(0,5,'out',32000,'Transportasi','a3','Ojek online'),T(0,5,'in',1200000,'Freelance','a2','Proyek desain'),
+  T(-1,1,'in',8500000,'Gaji','a1','Gaji'),T(-1,3,'out',1500000,'Tagihan','a1','Kos'),T(-1,9,'out',1850000,'Makanan','a2','Makan sebulan'),T(-1,12,'out',650000,'Transportasi','a3','Transport'),T(-1,15,'out',1200000,'Belanja','a2','Belanja online'),T(-1,18,'out',450000,'Skincare/Hobi','a2','Skincare'),T(-1,20,'in',900000,'Freelance','a2','Freelance'),T(-1,25,'out',700000,'Tagihan','a1','Listrik & internet'),
+  T(-2,1,'in',8500000,'Gaji','a1','Gaji'),T(-2,10,'in',1500000,'Freelance','a2','Freelance'),T(-2,3,'out',1500000,'Tagihan','a1','Kos'),T(-2,8,'out',1700000,'Makanan','a2','Makan sebulan'),T(-2,14,'out',800000,'Transportasi','a3','Transport'),T(-2,19,'out',2100000,'Belanja','a2','Belanja'),T(-2,22,'out',600000,'Skincare/Hobi','a2','Hobi'),T(-2,26,'out',800000,'Tagihan','a1','Tagihan')],
+ bills:[{id:'b1',name:'Kos',amt:1500000,day:5,pm:mo(0)},{id:'b2',name:'Wi-Fi',amt:385000,day:8,pm:''},{id:'b3',name:'Netflix',amt:54000,day:12,pm:''},{id:'b4',name:'Listrik PLN',amt:450000,day:20,pm:''},{id:'b5',name:'PayLater',amt:320000,day:25,pm:''}]});
+const load=()=>{try{const s=localStorage.getItem(K);if(s){const z=seed();return {sound:z.sound,appIcon:z.appIcon,cats:z.cats,...JSON.parse(s)}}}catch(e){}return seed()};
+const adj=(n,src,x)=>{const [k,id]=src.split(':');const o=(k==='a'?n.acc:n.poc).find(z=>z.id===id);if(o)o.bal+=x};
+const getBal=(db,src)=>{const [k,id]=src.split(':');const o=(k==='a'?db.acc:db.poc).find(z=>z.id===id);return o?o.bal:0};
+const nm=(db,src)=>{const [k,id]=(src||':').split(':');const o=(k==='a'?db.acc:db.poc).find(z=>z.id===id);return o?(k==='a'?o.bank+' ****'+o.no:o.icon+' '+o.name):'(dihapus)'};
+const addTx=(n,t)=>{n.tx.push({id:uid(),...t});adj(n,t.src,t.type==='in'?t.amt:-t.amt)};
+const sum=(a,ty)=>a.filter(t=>t.type===ty).reduce((s,t)=>s+t.amt,0);
+const dueDate=b=>{const t=new Date();return ds(new Date(t.getFullYear(),t.getMonth(),Math.min(b.day,new Date(t.getFullYear(),t.getMonth()+1,0).getDate())))};
+const daysLeft=b=>Math.round((new Date(dueDate(b))-new Date(today()))/864e5);
+
+const Modal=({title,close,children})=>html`<div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3" style=${{background:'#0009'}} onClick=${close}><div className="card w-full max-w-md overflow-y-auto" style=${{maxHeight:'90vh'}} onClick=${e=>e.stopPropagation()}><div className="flex justify-between items-center mb-3"><h3 className="hf text-xl">${title}</h3><button className="btn btn2" onClick=${close} aria-label="Tutup">✕</button></div>${children}</div></div>`;
+const F=({l,children})=>html`<label className="block mb-2 text-sm"><span className="mut">${l}</span>${children}</label>`;
+const Src=({v,on,db})=>html`<select className="inp" value=${v} onChange=${e=>on(e.target.value)}>${db.acc.map(a=>html`<option key=${a.id} value=${'a:'+a.id}>${a.bank} ****${a.no} (${rp(a.bal)})</option>`)}${db.poc.map(p=>html`<option key=${p.id} value=${'p:'+p.id}>${p.icon} ${p.name} (${rp(p.bal)})</option>`)}</select>`;
+const useF=init=>{const [f,s]=useState(init);return [f,(k,v)=>s(p=>({...p,[k]:v}))]};
+
+const TxForm=({db,up,close,pre})=>{
+ const [f,set]=useF({type:'out',amt:'',cat:db.cats.out[0]||'Lainnya',src:pre||(db.acc[0]?'a:'+db.acc[0].id:''),date:today(),note:''});
+ const save=()=>{const amt=+f.amt;if(!(amt>0)||!f.src)return;up(n=>addTx(n,{...f,amt}));close()};
+ if(!f.src)return html`<${Modal} title="Tambah Transaksi" close=${close}><p>Tambahkan rekening dulu di menu Akun Bank & ATM.</p><//>`;
+ return html`<${Modal} title="Tambah Transaksi" close=${close}>
+  <div className="grid grid-cols-2 gap-2 mb-2">${[['out','Pengeluaran'],['in','Pemasukan']].map(([v,l])=>html`<button key=${v} className=${'btn '+(f.type===v?'':'btn2')} onClick=${()=>{set('type',v);set('cat',db.cats[v][0]||'Lainnya')}}>${l}</button>`)}</div>
+  <${F} l=${'Nominal (Rp)'+(+f.amt>0?' = '+rp(+f.amt):'')}><input className="inp" type="number" inputMode="numeric" min="0" value=${f.amt} onChange=${e=>set('amt',e.target.value)}/><//>
+  <${F} l="Kategori"><select className="inp" value=${f.cat} onChange=${e=>set('cat',e.target.value)}>${db.cats[f.type].map(c=>html`<option key=${c}>${c}</option>`)}</select><//>
+  <${F} l="Rekening / Kantong"><${Src} v=${f.src} on=${v=>set('src',v)} db=${db}/><//>
+  <${F} l="Tanggal"><input className="inp" type="date" value=${f.date} onChange=${e=>set('date',e.target.value)}/><//>
+  <${F} l="Catatan"><input className="inp" value=${f.note} onChange=${e=>set('note',e.target.value)}/><//>
+  <button className="btn w-full mt-2" onClick=${save}>Simpan transaksi</button><//>`};
+
+const MoveForm=({db,up,close,from,to})=>{
+ const all=[...db.acc.map(a=>'a:'+a.id),...db.poc.map(p=>'p:'+p.id)];
+ const [f,set]=useF({from:from||all[0],to:to||all[1]||all[0],amt:''});
+ const [err,setErr]=useState('');
+ const go=()=>{const amt=+f.amt;if(!(amt>0))return setErr('Isi nominal lebih dari 0.');if(f.from===f.to)return setErr('Asal dan tujuan harus berbeda.');if(getBal(db,f.from)<amt)return setErr('Saldo asal tidak cukup.');up(n=>{adj(n,f.from,-amt);adj(n,f.to,amt)});close()};
+ return html`<${Modal} title="Pindahkan Dana" close=${close}>
+  <${F} l="Dari"><${Src} v=${f.from} on=${v=>set('from',v)} db=${db}/><//>
+  <${F} l="Ke"><${Src} v=${f.to} on=${v=>set('to',v)} db=${db}/><//>
+  <${F} l="Nominal (Rp)"><input className="inp" type="number" inputMode="numeric" value=${f.amt} onChange=${e=>set('amt',e.target.value)}/><//>
+  ${err&&html`<p className="text-sm mb-2" style=${{color:'#e11d48'}}>${err}</p>`}
+  <button className="btn w-full" onClick=${go}>Pindahkan</button><//>`};
+
+const AccForm=({up,close})=>{
+ const [f,set]=useF({bank:'BCA',no:'',name:'',bal:''});
+ const save=()=>{if(f.no.length<4)return;up(n=>n.acc.push({id:uid(),bank:f.bank,no:f.no.slice(-4),name:f.name||f.bank,bal:+f.bal||0}));close()};
+ return html`<${Modal} title="Tambah Rekening / ATM" close=${close}>
+  <${F} l="Bank"><select className="inp" value=${f.bank} onChange=${e=>set('bank',e.target.value)}>${Object.keys(BK).map(b=>html`<option key=${b}>${b}</option>`)}</select><//>
+  <${F} l="4 digit terakhir nomor rekening"><input className="inp" inputMode="numeric" maxLength="4" value=${f.no} onChange=${e=>set('no',e.target.value.replace(/\D/g,''))}/><//>
+  <${F} l="Nama kartu"><input className="inp" value=${f.name} onChange=${e=>set('name',e.target.value)}/><//>
+  <${F} l="Saldo awal (Rp)"><input className="inp" type="number" inputMode="numeric" value=${f.bal} onChange=${e=>set('bal',e.target.value)}/><//>
+  <button className="btn w-full" onClick=${save}>Tambah rekening</button><//>`};
+
+const SyncForm=({a,up,close})=>{
+ const [txt,setTxt]=useState('');const [msg,setMsg]=useState('');
+ const M=[['out','Makanan','GoFood'],['out','Transportasi','Grab'],['out','Belanja','Tokopedia'],['out','Skincare/Hobi','Sociolla'],['in','Lainnya','Transfer masuk']];
+ const sim=()=>{up(n=>{for(let i=0;i<3;i++){const [type,cat,note]=M[Math.floor(Math.random()*M.length)];const amt=Math.round((type==='in'?100000+Math.random()*900000:20000+Math.random()*300000)/1000)*1000;addTx(n,{type,amt,cat,src:'a:'+a.id,date:today(),note:'Mutasi: '+note})}});setMsg('Sinkronisasi simulasi selesai: 3 mutasi baru masuk.')};
+ const imp=()=>{let c=0;up(n=>{txt.split('\n').forEach(l=>{const p=l.split(',');if(p.length<3)return;const v=+p[2].replace(/[^\d-]/g,'');if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(p[0].trim()))return;addTx(n,{type:v<0?'out':'in',amt:Math.abs(v),cat:'Lainnya',src:'a:'+a.id,date:p[0].trim(),note:'Impor: '+p[1].trim()});c++})});setMsg(c+' baris mutasi diimpor.')};
+ return html`<${Modal} title=${'Sync Mutasi '+a.bank+' ****'+a.no} close=${close}>
+  <p className="text-xs mut mb-2">🔒 Simulasi lokal: tidak ada koneksi ke bank asli, data tetap di browser Anda.</p>
+  <button className="btn w-full mb-3" onClick=${sim}>Sinkronkan sekarang (simulasi)</button>
+  <${F} l="Atau tempel mutasi: tanggal,keterangan,jumlah (minus = keluar)"><textarea className="inp" rows="4" placeholder=${'2026-12-03,Kopi,-35000\n2026-12-04,Transfer,500000'} value=${txt} onChange=${e=>setTxt(e.target.value)}></textarea><//>
+  <button className="btn btn2 w-full" onClick=${imp}>Impor mutasi</button>
+  ${msg&&html`<p className="text-sm mt-2">${msg}</p>`}<//>`};
+
+const PocForm=({up,close})=>{
+ const [f,set]=useF({name:'',icon:'💰',target:''});
+ const save=()=>{if(!f.name)return;up(n=>n.poc.push({id:uid(),name:f.name,icon:f.icon,target:+f.target||0,bal:0}));close()};
+ return html`<${Modal} title="Kantong Baru" close=${close}>
+  <${F} l="Nama kantong"><input className="inp" value=${f.name} onChange=${e=>set('name',e.target.value)}/><//>
+  <${F} l="Ikon"><select className="inp" value=${f.icon} onChange=${e=>set('icon',e.target.value)}>${['💰','🛟','✈️','🛒','📈','🏠','🎓','💄','🎮'].map(i=>html`<option key=${i}>${i}</option>`)}</select><//>
+  <${F} l="Target dana (opsional)"><input className="inp" type="number" inputMode="numeric" value=${f.target} onChange=${e=>set('target',e.target.value)}/><//>
+  <button className="btn w-full" onClick=${save}>Buat kantong</button><//>`};
+
+const BillForm=({up,close})=>{
+ const [f,set]=useF({name:'',amt:'',day:'10'});
+ const save=()=>{if(!f.name||!(+f.amt>0))return;up(n=>n.bills.push({id:uid(),name:f.name,amt:+f.amt,day:Math.min(31,Math.max(1,+f.day||1)),pm:''}));close()};
+ return html`<${Modal} title="Tagihan Baru" close=${close}>
+  <${F} l="Nama tagihan"><input className="inp" value=${f.name} onChange=${e=>set('name',e.target.value)}/><//>
+  <${F} l="Nominal (Rp)"><input className="inp" type="number" inputMode="numeric" value=${f.amt} onChange=${e=>set('amt',e.target.value)}/><//>
+  <${F} l="Jatuh tempo tiap tanggal"><input className="inp" type="number" min="1" max="31" value=${f.day} onChange=${e=>set('day',e.target.value)}/><//>
+  <button className="btn w-full" onClick=${save}>Simpan tagihan</button><//>`};
+
+const PayForm=({db,up,close,b})=>{
+ const [src,setSrc]=useState(db.acc[0]?'a:'+db.acc[0].id:'');const [err,setErr]=useState('');
+ const pay=()=>{if(!src)return setErr('Belum ada rekening.');if(getBal(db,src)<b.amt)return setErr('Saldo tidak cukup.');up(n=>{addTx(n,{type:'out',amt:b.amt,cat:'Tagihan',src,date:today(),note:'Bayar '+b.name});n.bills.find(x=>x.id===b.id).pm=mo(0)});close()};
+ return html`<${Modal} title=${'Bayar '+b.name} close=${close}>
+  <p className="mb-2">${rp(b.amt)}</p><${F} l="Bayar dari"><${Src} v=${src} on=${setSrc} db=${db}/><//>
+  ${err&&html`<p className="text-sm mb-2" style=${{color:'#e11d48'}}>${err}</p>`}
+  <button className="btn w-full" onClick=${pay}>Bayar sekarang</button><//>`};
+
+const Report=({db,mon,setMon,setModal})=>{
+ const txm=db.tx.filter(t=>t.date.startsWith(mon));
+ const inn=sum(txm,'in'),out=sum(txm,'out');
+ const cats={};txm.filter(t=>t.type==='out').forEach(t=>cats[t.cat]=(cats[t.cat]||0)+t.amt);
+ const cl=Object.entries(cats).sort((a,b)=>b[1]-a[1]);
+ const ms=[-5,-4,-3,-2,-1,0].map(o=>mo(o));
+ const data=ms.map(m=>{const x=db.tx.filter(t=>t.date.startsWith(m));return {m,i:sum(x,'in'),o:sum(x,'out')}});
+ const mx=Math.max(1,...data.flatMap(d=>[d.i,d.o]));
+ const ratio=inn?(inn-out)/inn:(out?-1:0);
+ const h=ratio>=.2?['Sehat 🎉','Kamu menabung 20% atau lebih dari pemasukan. Pertahankan, dan pertimbangkan menambah dana darurat.']:ratio>=.1?['Cukup baik','Rasio tabungan 10–20%. Coba kurangi satu kategori terbesar agar mencapai 20%.']:['Perlu perhatian','Pengeluaran hampir sama atau melebihi pemasukan. Tinjau kategori terbesar dan tetapkan batas bulanan.'];
+ const csv=()=>setModal({csv:['Tanggal,Jenis,Kategori,Sumber,Catatan,Nominal',...txm.sort((a,b)=>a.date<b.date?-1:1).map(t=>[t.date,t.type==='in'?'Pemasukan':'Pengeluaran',t.cat,nm(db,t.src),'"'+(t.note||'').replace(/"/g,'""')+'"',t.amt].join(','))].join('\n')});
+ return html`<div className="grid gap-3">
+  <div className="flex gap-2 noprint"><input className="inp" type="month" value=${mon} onChange=${e=>setMon(e.target.value)} style=${{maxWidth:200}}/><button className="btn" onClick=${csv}>Export Laporan (CSV / PDF)</button></div>
+  <div className="card"><h3 className="hf text-lg mb-2">Pemasukan vs Pengeluaran (6 bulan)</h3>
+   <div className="flex items-end gap-2" style=${{height:150}}>${data.map(d=>html`<div key=${d.m} className="flex-1 flex flex-col items-center justify-end h-full"><div className="flex items-end gap-1 w-full justify-center" style=${{height:'85%'}}><div title=${rp(d.i)} style=${{width:'40%',height:(d.i/mx*100)+'%',background:'var(--p)',borderRadius:'6px 6px 0 0'}}></div><div title=${rp(d.o)} style=${{width:'40%',height:(d.o/mx*100)+'%',background:'var(--gold)',borderRadius:'6px 6px 0 0'}}></div></div><span className="text-xs mut mt-1">${d.m.slice(5)}/${d.m.slice(2,4)}</span></div>`)}</div>
+   <p className="text-xs mut mt-2">■ Pemasukan (warna utama) · ■ Pengeluaran (aksen)</p></div>
+  <div className="card"><h3 className="hf text-lg mb-2">Pengeluaran per kategori, ${mon}</h3>
+   ${cl.length?cl.map(([c,v])=>html`<div key=${c} className="mb-2"><div className="flex justify-between text-sm"><span>${c}</span><span>${rp(v)} (${Math.round(v/out*100)}%)</span></div><div className="bar"><i style=${{width:(v/out*100)+'%'}}></i></div></div>`):html`<p className="mut text-sm">Belum ada pengeluaran bulan ini. Tambahkan transaksi untuk melihat rinciannya.</p>`}</div>
+  <div className="card"><h3 className="hf text-lg">Kesehatan finansial: ${h[0]}</h3><p className="text-sm mt-1">Rasio tabungan: <b>${Math.round(ratio*100)}%</b> (pemasukan ${rp(inn)}, pengeluaran ${rp(out)})</p><p className="text-sm mut mt-1">${h[1]}</p></div></div>`};
+
+const makeIcon=(k,im)=>{if(k==='barbie'&&im)return im;try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');const s=k==='spidey';const g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,s?'#E23636':'#E0218A');g.addColorStop(1,s?'#0A192F':'#ff9ecb');x.fillStyle=g;x.fillRect(0,0,180,180);
+ if(s){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;for(let i=0;i<8;i++){x.beginPath();x.moveTo(90,90);x.lineTo(90+140*Math.cos(i*Math.PI/4),90+140*Math.sin(i*Math.PI/4));x.stroke()}[30,55,80].forEach(r=>{x.beginPath();x.arc(90,90,r,0,7);x.stroke()})}
+ x.textAlign='center';x.textBaseline='middle';if(s){x.font='96px serif';x.fillText('🕷️',90,98)}else drawGirl(x)
+ return c.toDataURL('image/png')}catch(e){return ''}};
+const setIcons=u=>{if(!u)return;['icon','apple-touch-icon'].forEach(r=>{let l=document.querySelector('link[rel="'+r+'"]');if(!l){l=document.createElement('link');l.rel=r;document.head.appendChild(l)}l.href=u})};
+const playIntro=sp=>{try{const C=window.AudioContext||window.webkitAudioContext;const a=new C();const t=a.currentTime;
+ const note=(f,s,d,ty,v)=>{const o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t+s);g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(v,t+s+.02);g.gain.exponentialRampToValueAtTime(.001,t+s+d);o.connect(g);g.connect(a.destination);o.start(t+s);o.stop(t+s+d+.05)};
+ if(sp){const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(200,t+.18);g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.25);[196,261.6,329.6,392].forEach((f,i)=>note(f,.25+i*.12,.5,'square',.08));note(523.3,.8,1,'square',.1)}
+ else[784,988,1175,1568,1976].forEach((f,i)=>note(f,i*.09,.9,i%2?'triangle':'sine',.18));
+ setTimeout(()=>a.close(),2500)}catch(e){}};
+const WEB=[[0,0],[50,0],[100,0],[0,40],[100,40],[0,100],[50,100],[100,100]];
+const Splash=({sp,sound,onGo,setTheme})=>{
+ const [out,setOut]=useState(false);
+ const go=()=>{if(out)return;if(sound)playIntro(sp);setOut(true);setTimeout(onGo,650)};
+ const E=['✨','💖','⭐','💗','✨','👑'];
+ return html`<div className=${'splash'+(sp?' sp':'')+(out?' out':'')} onClick=${go} role="button" tabIndex="0" onKeyDown=${e=>{if(e.key==='Enter'||e.key===' ')go()}}>
+  ${sp?html`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" style=${{position:'absolute',inset:0,width:'100%',height:'100%'}}>${WEB.map(([a,b],i)=>html`<path key=${i} className="wl" pathLength="1" d=${'M50 40L'+a+' '+b}/>`)}${[10,22,38].map(r=>html`<circle key=${'c'+r} className="wl" pathLength="1" cx="50" cy="40" r=${r} style=${{animationDelay:'.7s'}}/>`)}</svg><div className="thread"><span style=${{position:'absolute',bottom:'-1.7rem',left:'50%',transform:'translateX(-50%)',fontSize:'2rem'}}>🕷️</span></div>`:Array.from({length:18},(_,i)=>html`<span key=${i} className="spark" style=${{left:(i*37%100)+'%',animationDuration:(4+i%5)+'s',animationDelay:(-i*.7)+'s',fontSize:(14+i%4*8)+'px'}}>${E[i%6]}</span>`)}
+  <div style=${{position:'relative',paddingTop:sp?'30vh':0}}>
+   ${!sp&&html`<div style=${{fontSize:'5rem',animation:'pop .9s both,bob 2s 1s infinite'}}>👑</div>`}
+   <div className="bf text-5xl" style=${{animation:'pop 1s .3s both'}}>${sp?'Web of Wealth':'Glam Wallet'}</div>
+   <div className="flex gap-2 justify-center mt-5">${[['barbie','💖 Barbie'],['spidey','🕷️ Spider-Man']].map(([k,l])=>html`<button key=${k} className="hf px-4 py-2" aria-pressed=${(k==='spidey')===sp} onClick=${e=>{e.stopPropagation();setTheme(k)}} style=${{borderRadius:'999px',border:'2px solid #fff',cursor:'pointer',background:(k==='spidey')===sp?'#fff':'transparent',color:(k==='spidey')===sp?(k==='spidey'?'#E23636':'#E0218A'):'#fff'}}>${l}</button>`)}</div>
+   <div className="mt-4" style=${{animation:'pulse 1.6s 1s infinite'}}>${'Pilih tema, lalu ketuk layar untuk masuk'+(sound?' 🔊':'')}</div></div></div>`};
+const drawGirl=x=>{const E=(cx,cy,rx,ry,f)=>{x.fillStyle=f;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
+ const hair='#F4C95D',skin='#FFDCC4';
+ E(90,92,52,60,hair);E(60,130,16,38,hair);E(120,130,16,38,hair);
+ x.fillStyle=skin;x.fillRect(80,124,20,28);
+ x.fillStyle='#E0218A';x.beginPath();x.ellipse(90,184,64,42,0,Math.PI,2*Math.PI);x.fill();
+ E(90,100,32,38,skin);
+ x.fillStyle=hair;x.beginPath();x.ellipse(90,72,36,22,0,Math.PI,2*Math.PI);x.fill();E(68,78,6,14,hair);
+ E(77,101,5,6.5,'#3b2a55');E(103,101,5,6.5,'#3b2a55');E(79,99,1.6,1.6,'#fff');E(105,99,1.6,1.6,'#fff');
+ x.strokeStyle='#3b2a55';x.lineWidth=2;[[70,96,66,93],[110,96,114,93]].forEach(([a,b,c,d])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()});
+ E(68,114,7,4,'rgba(255,105,150,.5)');E(112,114,7,4,'rgba(255,105,150,.5)');E(90,124,8,4,'#E0218A');
+ x.fillStyle='#D4AF37';x.beginPath();[[62,50],[68,26],[79,40],[90,20],[101,40],[112,26],[118,50]].forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();
+ x.font='26px serif';x.fillText('💖',28,30);x.fillText('✨',154,36);x.fillText('⭐',152,150)};
+const ImgUp=({db,up})=>{const pick=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');const s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,180,180);up(n=>{n.barbieImg=c.toDataURL('image/jpeg',.85);n.appIcon='barbie'})};im.src=r.result};r.readAsDataURL(f)};
+ return html`<div className="flex flex-wrap gap-2 mt-2"><label className="btn btn2" style=${{cursor:'pointer'}}>Unggah gambar Barbie sendiri<input type="file" accept="image/*" style=${{display:'none'}} onChange=${pick}/></label>${db.barbieImg&&html`<button className="btn btn2" onClick=${()=>up(n=>{delete n.barbieImg})}>Pakai ilustrasi bawaan</button>`}</div>`};
+const IconPick=({db,up})=>html`<div><div className="font-semibold text-sm mb-1">Ikon aplikasi (layar utama)</div><div className="flex gap-3">${[['barbie','Barbie'],['spidey','Spider-Man']].map(([k,l])=>html`<button key=${k} onClick=${()=>up(n=>{n.appIcon=k})} aria-pressed=${db.appIcon===k} className="text-center" style=${{border:'2px solid '+(db.appIcon===k?'var(--p)':'var(--bd)'),borderRadius:'var(--r)',padding:8,background:'var(--card)',color:'var(--ink)',cursor:'pointer'}}><img src=${makeIcon(k,db.barbieImg)} width="64" height="64" alt=${'Ikon '+l} style=${{borderRadius:14,margin:'0 auto'}}/><div className="text-sm mt-1">${l}</div></button>`)}</div><${ImgUp} db=${db} up=${up}/><p className="text-xs mut mt-2">Pilih ikon, lalu tambahkan ke layar utama lewat menu Bagikan → Tambah ke Layar Utama (iPhone) atau menu ⋮ → Tambahkan ke layar utama (Android). Jika sudah pernah ditambahkan, hapus dan tambahkan ulang agar ikon baru terpakai. Beberapa perangkat tetap memakai ikon bawaan.</p></div>`;
+const CatRow=({v,ren,del})=>{const [d,setD]=useState(v);useEffect(()=>setD(v),[v]);const ok=()=>{const t=d.trim();if(t&&t!==v)ren(t);else setD(v)};return html`<div className="flex gap-1 mb-1"><input className="inp" style=${{marginTop:0}} value=${d} onChange=${e=>setD(e.target.value)} onBlur=${ok} onKeyDown=${e=>e.key==='Enter'&&e.target.blur()}/><button className="btn btn2" aria-label=${'Hapus '+v} onClick=${del}>🗑</button></div>`};
+const CatEditor=({db,up})=>{const [nw,setNw]=useState({in:'',out:''});
+ const add=ty=>{const t=nw[ty].trim();if(!t||db.cats[ty].includes(t))return;up(n=>{n.cats[ty].push(t)});setNw(p=>({...p,[ty]:''}))};
+ const ren=(ty,i,t)=>up(n=>{if(n.cats[ty].includes(t))return;const o=n.cats[ty][i];n.cats[ty][i]=t;n.tx.forEach(x=>{if(x.type===ty&&x.cat===o)x.cat=t})});
+ return html`<div><div className="font-semibold text-sm mb-1">Kategori transaksi</div><div className="grid sm:grid-cols-2 gap-3">${[['in','Pemasukan'],['out','Pengeluaran']].map(([ty,l])=>html`<div key=${ty}><div className="text-sm mut mb-1">${l}</div>${db.cats[ty].map((c,i)=>html`<${CatRow} key=${ty+i+c} v=${c} ren=${t=>ren(ty,i,t)} del=${()=>up(n=>{n.cats[ty].splice(i,1)})}/>`)}<div className="flex gap-1"><input className="inp" style=${{marginTop:0}} placeholder="Kategori baru" value=${nw[ty]} onChange=${e=>setNw(p=>({...p,[ty]:e.target.value}))} onKeyDown=${e=>e.key==='Enter'&&add(ty)}/><button className="btn" aria-label="Tambah kategori" onClick=${()=>add(ty)}>+</button></div></div>`)}</div><p className="text-xs mut mt-1">Mengubah nama kategori ikut memperbarui transaksi lama.</p></div>`};
+const TABS=[['dash','🏠 Dashboard'],['tx','📒 Transaksi'],['acc','💳 Akun Bank & ATM'],['poc','👛 Kantong'],['bill','🔔 Tagihan & Planning'],['rep','📊 Laporan Bulanan'],['set','⚙️ Pengaturan']];
+
+const App=()=>{
+ const [db,setDb]=useState(load);const [tab,setTab]=useState('dash');const [modal,setModal]=useState(null);
+ const [mon,setMon]=useState(today().slice(0,7));const [fT,setFT]=useState('all');const [fA,setFA]=useState('all');const [arm,setArm]=useState(false);const [splash,setSplash]=useState(true);
+ useEffect(()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}},[db]);
+ useEffect(()=>{const k=db.appIcon||'barbie';setIcons(makeIcon(k,db.barbieImg));document.title=k==='spidey'?'Web of Wealth':'Glam Wallet'},[db.appIcon,db.barbieImg]);
+ const up=f=>setDb(d=>{const n=JSON.parse(JSON.stringify(d));f(n);return n});
+ const sp=db.theme==='spidey';
+ const cm=today().slice(0,7);
+ const cur=db.tx.filter(t=>t.date.startsWith(cm));
+ const bAcc=db.acc.reduce((s,a)=>s+a.bal,0),bPoc=db.poc.reduce((s,p)=>s+p.bal,0);
+ const unpaid=db.bills.filter(b=>b.pm!==cm).reduce((s,b)=>s+b.amt,0);
+ const close=()=>setModal(null);
+ const TxRow=t=>html`<div key=${t.id} className="flex justify-between items-center py-2 border-b" style=${{borderColor:'var(--bd)'}}><div><div className="text-sm font-semibold">${t.cat} <span className="mut font-normal">· ${t.date}</span></div><div className="text-xs mut">${nm(db,t.src)}${t.note?' · '+t.note:''}</div></div><div className="flex items-center gap-2"><b style=${{color:t.type==='in'?'#16a34a':'#e11d48'}}>${t.type==='in'?'+':'-'}${rp(t.amt)}</b><button className="noprint mut" aria-label="Hapus" onClick=${()=>up(n=>{const i=n.tx.findIndex(x=>x.id===t.id);const x=n.tx[i];adj(n,x.src,x.type==='in'?-x.amt:x.amt);n.tx.splice(i,1)})}>🗑</button></div></div>`;
+ let body;
+ if(tab==='dash')body=html`<div className="grid gap-3">
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">${[['Total Saldo Gabungan',bAcc+bPoc,'💰'],['Pemasukan Bulan Ini',sum(cur,'in'),'⬆️'],['Pengeluaran Bulan Ini',sum(cur,'out'),'⬇️'],['Sisa Dana Aman',bAcc-unpaid,sp?'🛡️':'👑']].map(([l,v,i])=>html`<div key=${l} className="card"><div className="text-xs mut">${i} ${l}</div><div className="hf text-lg sm:text-xl mt-1" style=${{color:v<0?'#e11d48':'inherit'}}>${rp(v)}</div></div>`)}</div>
+  <p className="text-xs mut">Sisa Dana Aman = saldo rekening dikurangi tagihan bulan ini yang belum dibayar.</p>
+  <div className="grid md:grid-cols-2 gap-3">
+   <div className="card"><div className="flex justify-between mb-1"><h3 className="hf text-lg">Transaksi terbaru</h3><button className="btn" onClick=${()=>setModal({tx:1})}>+ Tambah</button></div>${[...db.tx].sort((a,b)=>a.date<b.date?1:-1).slice(0,5).map(TxRow)}${!db.tx.length&&html`<p className="mut text-sm">Belum ada transaksi.</p>`}</div>
+   <div className="card"><h3 className="hf text-lg mb-1">Tagihan mendatang</h3>${db.bills.filter(b=>b.pm!==cm).sort((a,b)=>a.day-b.day).slice(0,4).map(b=>html`<div key=${b.id} className="flex justify-between py-1 text-sm"><span>${b.name} <span className="mut">tgl ${b.day}</span></span><b>${rp(b.amt)}</b></div>`)}${!db.bills.filter(b=>b.pm!==cm).length&&html`<p className="mut text-sm">Semua tagihan bulan ini lunas ✅</p>`}</div></div></div>`;
+ if(tab==='tx'){
+  const L=db.tx.filter(t=>t.date.startsWith(mon)&&(fT==='all'||t.type===fT)&&(fA==='all'||t.src===fA)).sort((a,b)=>a.date<b.date?1:-1);
+  body=html`<div className="card"><div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3 noprint">
+   <input className="inp" type="month" value=${mon} onChange=${e=>setMon(e.target.value)}/>
+   <select className="inp" value=${fT} onChange=${e=>setFT(e.target.value)}><option value="all">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select>
+   <select className="inp" value=${fA} onChange=${e=>setFA(e.target.value)}><option value="all">Semua rekening</option>${db.acc.map(a=>html`<option key=${a.id} value=${'a:'+a.id}>${a.bank} ****${a.no}</option>`)}</select>
+   <button className="btn" onClick=${()=>setModal({tx:1})}>+ Tambah transaksi</button></div>
+   <div className="text-sm mb-2">Masuk <b style=${{color:'#16a34a'}}>${rp(sum(L,'in'))}</b> · Keluar <b style=${{color:'#e11d48'}}>${rp(sum(L,'out'))}</b></div>
+   ${L.map(TxRow)}${!L.length&&html`<p className="mut text-sm">Tidak ada transaksi untuk filter ini.</p>`}</div>`}
+ if(tab==='acc')body=html`<div><div className="flex flex-wrap gap-2 mb-2 items-center"><button className="btn" onClick=${()=>setModal({acc:1})}>+ Tambah rekening</button><span className="text-xs mut">🔒 Koneksi ATM berjalan lokal/simulasi demi privasi data Anda.</span></div>
+  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${db.acc.map(a=>html`<div key=${a.id}><div className="atm" style=${{background:'linear-gradient(135deg,'+BK[a.bank][0]+','+BK[a.bank][1]+')'}}><div className="flex justify-between"><b className="hf text-lg">${a.bank}</b><span>▭▭</span></div><div><div className="tracking-widest">**** ${a.no}</div><div className="text-xs opacity-80">${a.name}</div><div className="hf text-xl mt-1">${rp(a.bal)}</div></div></div>
+   <div className="flex gap-2 mt-2"><button className="btn flex-1" onClick=${()=>setModal({sync:a})}>Sync mutasi</button><button className="btn btn2" onClick=${()=>setModal({tx:'a:'+a.id})}>+ Transaksi</button><button className="btn btn2" aria-label="Hapus rekening" onClick=${()=>up(n=>{n.acc=n.acc.filter(x=>x.id!==a.id)})}>🗑</button></div></div>`)}</div>${!db.acc.length&&html`<p className="mut">Belum ada rekening. Tambahkan kartu ATM pertama Anda.</p>`}</div>`;
+ if(tab==='poc')body=html`<div><div className="flex gap-2 mb-2"><button className="btn" onClick=${()=>setModal({poc:1})}>+ Kantong baru</button><button className="btn btn2" onClick=${()=>setModal({mv:{}})}>Pindahkan Dana</button></div>
+  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${db.poc.map(p=>html`<div key=${p.id} className="card"><div className="flex justify-between"><b className="hf text-lg">${p.icon} ${p.name}</b><button className="mut" aria-label="Hapus kantong" onClick=${()=>up(n=>{n.poc=n.poc.filter(x=>x.id!==p.id)})}>🗑</button></div><div className="hf text-xl my-1">${rp(p.bal)}</div>${p.target>0&&html`<div className="bar"><i style=${{width:Math.min(100,p.bal/p.target*100)+'%'}}></i></div><div className="text-xs mut mt-1">${Math.round(p.bal/p.target*100)}% dari ${rp(p.target)}</div>`}
+   <div className="flex gap-2 mt-3"><button className="btn flex-1" onClick=${()=>setModal({mv:{from:db.acc[0]&&'a:'+db.acc[0].id,to:'p:'+p.id}})}>Top Up</button><button className="btn btn2 flex-1" onClick=${()=>setModal({mv:{from:'p:'+p.id,to:db.acc[0]&&'a:'+db.acc[0].id}})}>Tarik</button></div></div>`)}</div>${!db.poc.length&&html`<p className="mut">Belum ada kantong. Buat satu untuk tujuan tabunganmu.</p>`}</div>`;
+ if(tab==='bill')body=html`<div><button className="btn mb-2" onClick=${()=>setModal({bill:1})}>+ Tagihan baru</button><div className="grid gap-2">${[...db.bills].sort((a,b)=>a.day-b.day).map(b=>{const paid=b.pm===cm,dl=daysLeft(b);const c=paid?'#16a34a':dl<=3?'#e11d48':dl<=7?'#d97706':'var(--mut)';return html`<div key=${b.id} className="card flex flex-wrap justify-between items-center gap-2" style=${{borderLeft:'6px solid '+c}}><div><b>${b.name}</b> <span className="text-sm" style=${{color:c}}>${paid?'Lunas':'Belum Dibayar'}</span><div className="text-xs mut">Jatuh tempo ${dueDate(b)}${paid?'':dl<0?' · terlambat '+(-dl)+' hari':dl===0?' · hari ini':' · '+dl+' hari lagi'}</div></div><div className="flex items-center gap-2"><b>${rp(b.amt)}</b>${!paid&&html`<button className="btn" onClick=${()=>setModal({pay:b})}>Bayar Sekarang</button>`}<button className="mut" aria-label="Hapus tagihan" onClick=${()=>up(n=>{n.bills=n.bills.filter(x=>x.id!==b.id)})}>🗑</button></div></div>`})}</div>${!db.bills.length&&html`<p className="mut">Belum ada tagihan rutin.</p>`}</div>`;
+ if(tab==='rep')body=html`<${Report} db=${db} mon=${mon} setMon=${setMon} setModal=${setModal}/>`;
+ if(tab==='set')body=html`<div className="card grid gap-3" style=${{maxWidth:640}}><h3 className="hf text-lg">Pengaturan</h3><p className="text-sm mut">Semua data tersimpan otomatis di browser ini (localStorage).</p>
+  <${IconPick} db=${db} up=${up}/>
+  <div className="flex flex-wrap gap-2"><button className="btn btn2" onClick=${()=>up(n=>{n.sound=n.sound===false})}>Suara pembuka: ${db.sound===false?'Mati':'Aktif'}</button><button className="btn btn2" onClick=${()=>setSplash(true)}>Putar ulang intro</button></div>
+  <${CatEditor} db=${db} up=${up}/>
+  <button className="btn btn2" onClick=${()=>up(n=>{const t=n.theme;Object.assign(n,seed());n.theme=t})}>Pulihkan data contoh</button>
+  <button className="btn" style=${{background:arm?'#e11d48':'',borderColor:arm?'#e11d48':''}} onClick=${()=>{if(!arm)return setArm(true);up(n=>{n.acc=[];n.poc=[];n.tx=[];n.bills=[]});setArm(false)}}>${arm?'Yakin? Klik lagi untuk hapus semua':'Reset Semua Data'}</button>${arm&&html`<button className="btn btn2" onClick=${()=>setArm(false)}>Batal</button>`}</div>`;
+ return html`<div className="root" data-t=${db.theme}>
+  ${splash&&html`<${Splash} sp=${sp} sound=${db.sound!==false} onGo=${()=>setSplash(false)} setTheme=${k=>up(n=>{n.theme=k})}/>`}
+  <header className="hd p-4 noprint"><div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3"><div><div className="bf text-3xl sm:text-4xl">${sp?'🕷️ Web of Wealth':'👑 Glam Wallet'}</div><div className="text-sm opacity-90">${sp?'Halo, Pahlawan! Jaga kota dan dompetmu 🕸️':'Hai, Cantik! Dompetmu berkilau ✨💖⭐'}</div></div>
+   <div className="flex p-1 gap-1" style=${{background:'#0003',borderRadius:'var(--r)'}} role="group" aria-label="Pilih tema">${[['barbie','💖 Barbie'],['spidey','🕷️ Spider-Man']].map(([v,l])=>html`<button key=${v} onClick=${()=>up(n=>{n.theme=v})} className="hf px-3 py-2 text-sm font-semibold" aria-pressed=${db.theme===v} style=${{borderRadius:'var(--r)',background:db.theme===v?'#fff':'transparent',color:db.theme===v?(v==='barbie'?'#E0218A':'#E23636'):'#fff',border:0,cursor:'pointer'}}>${l}</button>`)}</div></div></header>
+  <nav className="max-w-5xl mx-auto p-3 flex gap-2 overflow-x-auto noprint">${TABS.map(([k,l])=>html`<button key=${k} className=${'tab '+(tab===k?'on':'')} onClick=${()=>setTab(k)}>${l}</button>`)}</nav>
+  <main className="max-w-5xl mx-auto px-3 pb-10">${body}</main>
+  ${modal&&modal.tx&&html`<${TxForm} db=${db} up=${up} close=${close} pre=${modal.tx===1?'':modal.tx}/>`}
+  ${modal&&modal.mv&&html`<${MoveForm} db=${db} up=${up} close=${close} from=${modal.mv.from} to=${modal.mv.to}/>`}
+  ${modal&&modal.acc&&html`<${AccForm} up=${up} close=${close}/>`}
+  ${modal&&modal.sync&&html`<${SyncForm} a=${modal.sync} up=${up} close=${close}/>`}
+  ${modal&&modal.poc&&html`<${PocForm} up=${up} close=${close}/>`}
+  ${modal&&modal.bill&&html`<${BillForm} up=${up} close=${close}/>`}
+  ${modal&&modal.pay&&html`<${PayForm} db=${db} up=${up} close=${close} b=${modal.pay}/>`}
+  ${modal&&modal.csv&&html`<${Modal} title="Export Laporan" close=${close}><p className="text-sm mb-2">Salin CSV di bawah ke Excel/Sheets. Untuk PDF, gunakan Export → PDF pada halaman artefak ini.</p><textarea className="inp" rows="8" readOnly value=${modal.csv} onFocus=${e=>e.target.select()}></textarea><//>`}
+ </div>`;
+};
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script>
+</body>
+</html>
